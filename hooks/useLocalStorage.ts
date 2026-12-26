@@ -1,4 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import AsyncStorage from "@/services/storage";
 import { useEffect, useState } from "react";
 
 export function useLocalStorage(key: string, initialValue = "") {

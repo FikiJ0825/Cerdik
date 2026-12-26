@@ -2,17 +2,21 @@ import "react-native-gesture-handler";
 
 import { Stack } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, AppState, AppStateStatus, StatusBar, View, Text, ActivityIndicator } from "react-native";
+import { AppState, AppStateStatus, StatusBar, View, Text, ActivityIndicator } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Updates from "expo-updates";
 
+import DemoShell from "../components/demo/DemoShell";
+import WebAlertHost from "../components/WebAlertHost";
 import { CERDIK_COLORS } from "../constants/colors";
+import { IS_DEMO } from "../constants/demo";
 import { syncDailyRemindersFromSettings } from "../services/dailyReminderNotifications";
 import { getSessionOrClear, isRefreshTokenError } from "../services/authSession";
 import { isSupabaseConfigured, supabase } from "../services/supabase";
 import { useAccountStore } from "../stores/useAccountStore";
 import { useAuthStore } from "../stores/useAuthStore";
+import { Alert } from "../utils/alert";
 
 const SESSION_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -29,6 +33,12 @@ export default function RootLayout() {
   const restoreFromSaved = useAccountStore((s) => s.restoreFromSaved);
 
     useEffect(() => {
+      // Demo: tidak ada cek update, sesi Supabase, maupun pengingat.
+      if (IS_DEMO) {
+        loadStoredAuth().catch(() => undefined);
+        return;
+      }
+
       const checkForUpdates = async () => {
         // Proteksi agar tidak berjalan saat coding di lokal
         if (__DEV__) return;
@@ -174,46 +184,50 @@ export default function RootLayout() {
     );
   }
 
+  const screens = (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: CERDIK_COLORS.card },
+        headerTintColor: CERDIK_COLORS.textPrimary,
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: CERDIK_COLORS.background },
+        freezeOnBlur: true,
+      }}
+    >
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="(auth)/login"
+        options={{  
+          title: "Masuk",
+          headerBackVisible: false,
+          headerLeft: () => null,
+          gestureEnabled: false,
+        }}
+      />
+      <Stack.Screen name="(auth)/register" options={{ title: "Daftar" }} />
+      <Stack.Screen name="(auth)/verify-email" options={{ title: "Cek Email" }} />
+      <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      <Stack.Screen name="profile" options={{ title: "Pengaturan" }} />
+      <Stack.Screen name="add-account" options={{ title: "Tambah Akun" }} />
+      <Stack.Screen name="transactions" options={{ title: "Semua Transaksi" }} />
+      <Stack.Screen name="saldo-bulanan" options={{ title: "Riwayat Saldo" }} />
+      <Stack.Screen name="edit-transaction" options={{ title: "Edit Transaksi" }} />
+      <Stack.Screen name="edukasi/index" options={{ headerShown: false }} />
+      <Stack.Screen name="edukasi/pengetahuan" options={{ headerShown: false }} />
+      <Stack.Screen name="edukasi/pengetahuan/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="edukasi/tips" options={{ headerShown: false }} />
+      <Stack.Screen name="edukasi/kuis" options={{ headerShown: false }} />
+      <Stack.Screen name="edukasi/kuis/[id]" options={{ headerShown: false }} />
+    </Stack>
+  );
+
   return (
-    
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <StatusBar barStyle="dark-content" />
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: CERDIK_COLORS.card },
-            headerTintColor: CERDIK_COLORS.textPrimary,
-            headerShadowVisible: false,
-            contentStyle: { backgroundColor: CERDIK_COLORS.background },
-            freezeOnBlur: true,
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="(auth)/login"
-            options={{  
-              title: "Masuk",
-              headerBackVisible: false,
-              headerLeft: () => null,
-              gestureEnabled: false,
-            }}
-          />
-          <Stack.Screen name="(auth)/register" options={{ title: "Daftar" }} />
-          <Stack.Screen name="(auth)/verify-email" options={{ title: "Cek Email" }} />
-          <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-          <Stack.Screen name="profile" options={{ title: "Pengaturan" }} />
-          <Stack.Screen name="add-account" options={{ title: "Tambah Akun" }} />
-          <Stack.Screen name="transactions" options={{ title: "Semua Transaksi" }} />
-          <Stack.Screen name="saldo-bulanan" options={{ title: "Riwayat Saldo" }} />
-          <Stack.Screen name="edit-transaction" options={{ title: "Edit Transaksi" }} />
-          <Stack.Screen name="edukasi/index" options={{ headerShown: false }} />
-          <Stack.Screen name="edukasi/pengetahuan" options={{ headerShown: false }} />
-          <Stack.Screen name="edukasi/pengetahuan/[id]" options={{ headerShown: false }} />
-          <Stack.Screen name="edukasi/tips" options={{ headerShown: false }} />
-          <Stack.Screen name="edukasi/kuis" options={{ headerShown: false }} />
-          <Stack.Screen name="edukasi/kuis/[id]" options={{ headerShown: false }} />
-        </Stack>
+        {IS_DEMO ? <DemoShell>{screens}</DemoShell> : screens}
+        <WebAlertHost />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

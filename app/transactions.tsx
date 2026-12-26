@@ -1,13 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, FlatList, RefreshControl, Text, View } from "react-native";
+import { FlatList, RefreshControl, Text, View } from "react-native";
 
+import DemoSwipeHint from "@/components/demo/DemoSwipeHint";
 import TransactionSwipeRow from "@/components/TransactionSwipeRow";
 import { ScreenEmpty, ScreenError } from "@/components/ui/ScreenState";
 import { CERDIK_COLORS } from "@/constants/colors";
 import { transactionService, type Transaction } from "@/services/transactionService";
 import { useTransactionStore } from "@/stores/useTransactionStore";
+import { Alert } from "@/utils/alert";
 
 const formatRupiah = (amount: number) => `Rp ${new Intl.NumberFormat("id-ID").format(amount)}`;
 
@@ -97,7 +99,9 @@ export default function TransactionsScreen() {
               <View key={i} style={{ height: 56, borderRadius: 14, backgroundColor: "#EEF2F7" }} />
             ))}
           </View>
-        ) : undefined
+        ) : (
+          <DemoSwipeHint />
+        )
       }
       renderItem={({ item: tx, index }) => {
         const isExpense = tx.type === "expense";

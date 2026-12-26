@@ -1,5 +1,7 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import AsyncStorage from "@/services/storage";
 
+import { IS_DEMO } from "@/constants/demo";
+import { DEMO_USER } from "@/services/demo/demoData";
 import { supabase } from "./supabase";
 
 /** Total akun di satu perangkat: 1 akun utama + 3 akun tambahan. */
@@ -81,6 +83,7 @@ export const scopedKey = (baseKey: string, userId: string) => `${baseKey}:${user
 
 /** ID akun yang sedang aktif di client Supabase (sumber kebenaran), atau null jika belum login. */
 export async function getActiveUserId(): Promise<string | null> {
+  if (IS_DEMO) return DEMO_USER.id;
   try {
     const { data } = await supabase.auth.getSession();
     return data.session?.user.id ?? null;

@@ -1,4 +1,6 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
+import { IS_DEMO } from "@/constants/demo";
+import { getDemoAIReply } from "@/services/demo/demoAI";
 import { useGoalStore } from "../stores/useGoalStore";
 import { supabase } from "./supabase";
 import { useTransactionStore } from "../stores/useTransactionStore";
@@ -17,9 +19,12 @@ export async function sendMessageToAI(
     transactions,
     selectedMonth,
     selectedYear,
+    carryOver,
   } = useTransactionStore.getState();
 
   const { goals } = useGoalStore.getState();
+
+  if (IS_DEMO) return getDemoAIReply(userMessage, { summary, carryOver, goals });
 
   const totalIncome = summary?.totalIncome ?? 0;
   const totalExpense = summary?.totalExpense ?? 0;

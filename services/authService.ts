@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { DEMO_MESSAGES, IS_DEMO } from "@/constants/demo";
 import { formatPhone } from "../utils/phoneValidator";
 import { ensureSupabaseConfigured } from "./supabase";
 
@@ -14,6 +15,7 @@ export async function registerWithPhone(data: {
   kelas: string;
   sekolah: string;
 }): Promise<{ success: boolean; error?: string }> {
+  if (IS_DEMO) return { success: false, error: DEMO_MESSAGES.register };
   try {
     ensureSupabaseConfigured();
     const { phone, fullName, password, kelas, sekolah } = data;
@@ -101,6 +103,7 @@ export async function loginWithPhone(
   phone: string,
   password: string,
 ): Promise<{ success: boolean; error?: string }> {
+  if (IS_DEMO) return { success: false, error: DEMO_MESSAGES.login };
   try {
     ensureSupabaseConfigured();
     const formattedPhone = formatPhone(phone);

@@ -1,15 +1,22 @@
 import "react-native-url-polyfill/auto";
 
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Linking from "expo-linking";
 import { createClient, processLock } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+import { DEMO_MESSAGES, IS_DEMO } from "@/constants/demo";
+import AsyncStorage from "@/services/storage";
+
+const supabaseUrl = IS_DEMO ? undefined : process.env.EXPO_PUBLIC_SUPABASE_URL;
 // Supabase client seharusnya memakai `anon public key`.
 // Kadang project menamai variabelnya berbeda-beda, jadi kita dukung beberapa nama env.
-const supabaseAnonKey =
-  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??
-  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const supabaseAnonKey = IS_DEMO
+  ? undefined
+  : (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+
+/** Pengaman mode demo: kalau ada kode yang masih memanggil Supabase, request-nya ditolak sebelum keluar. */
+const demoClientOptions = IS_DEMO
+  ? { global: { fetch: async () => Promise.reject(new Error("Mode demo tidak terhubung ke server.")) } }
+  : {};
 
 const SUPABASE_CONFIG_ERROR =
   "Konfigurasi Supabase belum diisi. Tambahkan EXPO_PUBLIC_SUPABASE_URL dan EXPO_PUBLIC_SUPABASE_ANON_KEY (anon public key) di .env lalu restart Expo.";
@@ -46,12 +53,13 @@ export const supabase = createClient(
   supabaseUrl ?? "https://placeholder.supabase.co",
   supabaseAnonKey ?? "placeholder-anon-key",
   {
+  ...demoClientOptions,
   auth: {
     storage: AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
-    lock: processLock,
+    ...(IS_DEMO ? null : { lock: processLock }),
   },
 });
 
@@ -61,6 +69,7 @@ export const supabase = createClient(
  */
 export const createIsolatedClient = () =>
   createClient(supabaseUrl ?? "https://placeholder.supabase.co", supabaseAnonKey ?? "placeholder-anon-key", {
+    ...demoClientOptions,
     auth: {
       storageKey: "cerdik-isolated-auth",
       autoRefreshToken: false,
@@ -72,6 +81,7 @@ export const createIsolatedClient = () =>
 export const getAuthCallbackUrl = () => Linking.createURL("/auth/callback");
 
 export const restoreSessionFromUrl = async (url: string) => {
+  if (IS_DEMO) throw new Error(DEMO_MESSAGES.verifyEmail);
   ensureSupabaseConfigured();
   const normalizedUrl = url.replace("#", "?");
   const parsedUrl = new URL(normalizedUrl);

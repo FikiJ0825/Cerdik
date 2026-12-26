@@ -1,4 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import AsyncStorage from "@/services/storage";
 import { router } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { Dimensions, Pressable, ScrollView, type ScrollViewInstance, Text, View } from "react-native";

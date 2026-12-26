@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
 
 import AccountSwitcherSheet from "@/components/AccountSwitcherSheet";
 import CerdikButton from "@/components/ui/CerdikButton";
@@ -13,6 +13,7 @@ import { setDailyRemindersEnabled } from "@/services/dailyReminderNotifications"
 import { useAccountStore } from "@/stores/useAccountStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useTransactionStore } from "@/stores/useTransactionStore";
+import { Alert } from "@/utils/alert";
 import { displayPhone } from "@/utils/phoneValidator";
 
 export default function ProfileScreen() {

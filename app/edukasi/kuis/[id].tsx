@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Animated,
   Dimensions,
   Easing,
@@ -13,12 +12,15 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { DEMO_FRAME_WIDTH, IS_DEMO } from "@/constants/demo";
 import { SOAL_KUIS, TOPIK_KUIS } from "@/constants/edukasiData";
 import { EDUKASI_COLORS } from "@/constants/edukasiTheme";
 import { getKuisSkor, resetStatusTopikKuis, simpanHasilKuis } from "@/services/edukasiKuisStorage";
+import { Alert } from "@/utils/alert";
 
 const OPTION_LABELS = ["A", "B", "C", "D"];
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+const { width: WINDOW_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+const SCREEN_WIDTH = IS_DEMO ? Math.min(WINDOW_WIDTH, DEMO_FRAME_WIDTH) : WINDOW_WIDTH;
 
 const CONFETTI_COLORS = [EDUKASI_COLORS.primary, EDUKASI_COLORS.secondary, EDUKASI_COLORS.accent];
 

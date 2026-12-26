@@ -1,7 +1,10 @@
 import { Session } from "@supabase/supabase-js";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 
+import { IS_DEMO } from "@/constants/demo";
+import { DEMO_USER } from "@/services/demo/demoData";
+import { isDemoSessionActive } from "@/services/demo/demoSession";
+import AsyncStorage from "@/services/storage";
 import { clearLocalAuthSession, getSessionOrClear, isRefreshTokenError } from "@/services/authSession";
 import { ensureSupabaseConfigured, getAuthCallbackUrl, isSupabaseConfigured, supabase } from "@/services/supabase";
 
@@ -102,6 +105,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   isHydrated: false,
 
   loadStoredAuth: async () => {
+    if (IS_DEMO) {
+      set({ user: isDemoSessionActive() ? { ...DEMO_USER } : null, session: null, isHydrated: true, isLoading: false });
+      return;
+    }
+
     try {
       if (!isSupabaseConfigured) {
         set({ user: null, session: null, isHydrated: true, isLoading: false });
@@ -229,6 +237,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   updateProfile: async ({ name, kelas, sekolah }) => {
+    if (IS_DEMO) {
+      set((s) => ({ user: s.user ? { ...s.user, name, kelas, sekolah } : null }));
+      return;
+    }
+
     set({ isLoading: true });
 
     try {

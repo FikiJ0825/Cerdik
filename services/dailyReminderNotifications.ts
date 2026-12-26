@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 
+import { DEMO_MESSAGES, IS_DEMO } from "@/constants/demo";
 import { getActiveUserId } from "@/services/accountStorage";
 import { userSettingsService } from "@/services/userSettingsService";
 
@@ -144,6 +145,7 @@ export async function syncDailyRemindersFromSettings(): Promise<void> {
 export async function setDailyRemindersEnabled(
   enabled: boolean,
 ): Promise<{ ok: boolean; reason?: string }> {
+  if (IS_DEMO) return { ok: false, reason: DEMO_MESSAGES.notifications };
   if (Platform.OS === "web") {
     return { ok: false, reason: "Notifikasi belum tersedia di web." };
   }

@@ -1,14 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Link, router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
 
+import DemoNotice from "@/components/demo/DemoNotice";
 import CerdikButton from "@/components/ui/CerdikButton";
 import CerdikCard from "@/components/ui/CerdikCard";
 import CerdikInput from "@/components/ui/CerdikInput";
 import CerdikLogo from "@/components/ui/CerdikLogo";
 import { CERDIK_COLORS } from "@/constants/colors";
+import { DEMO_MESSAGES } from "@/constants/demo";
 import { registerWithPhone } from "@/services/authService";
+import { Alert } from "@/utils/alert";
 import { displayPhone, formatPhone, validatePhone } from "@/utils/phoneValidator";
 
 const KELAS_OPTIONS = ["X", "XI", "XII"] as const;
@@ -195,6 +198,7 @@ export default function RegisterScreen() {
         </Text>
       </View>
 
+      <DemoNotice message={DEMO_MESSAGES.register} />
       <CerdikCard>
         <CerdikInput
           label="Nama Lengkap"

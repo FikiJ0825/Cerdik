@@ -1,12 +1,15 @@
 import { Link } from "expo-router";
 import { Text, View } from "react-native";
 
+import DemoNotice from "@/components/demo/DemoNotice";
 import CerdikCard from "@/components/ui/CerdikCard";
 import { CERDIK_COLORS } from "@/constants/colors";
+import { DEMO_MESSAGES } from "@/constants/demo";
 
 export default function VerifyEmailScreen() {
   return (
     <View style={{ flex: 1, justifyContent: "center", backgroundColor: CERDIK_COLORS.background, paddingHorizontal: 24 }}>
+      <DemoNotice message={DEMO_MESSAGES.verifyEmail} />
       <CerdikCard>
         <Text style={{ fontSize: 24, fontWeight: "700", color: CERDIK_COLORS.textPrimary, textAlign: "center" }}>
           Cek Email Kamu

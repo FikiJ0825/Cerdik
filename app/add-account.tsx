@@ -3,9 +3,11 @@ import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
 
+import DemoNotice from "@/components/demo/DemoNotice";
 import CerdikButton from "@/components/ui/CerdikButton";
 import CerdikCard from "@/components/ui/CerdikCard";
 import { CERDIK_COLORS } from "@/constants/colors";
+import { DEMO_MESSAGES } from "@/constants/demo";
 import { MAX_ACCOUNTS } from "@/services/accountStorage";
 import { useAccountStore } from "@/stores/useAccountStore";
 import { displayPhone, validatePhone } from "@/utils/phoneValidator";
@@ -65,6 +67,7 @@ export default function AddAccountScreen() {
             </Text>
           </View>
 
+          <DemoNotice message={DEMO_MESSAGES.accounts} />
           <CerdikCard>
             <View style={{ marginBottom: 16 }}>
               <Text style={{ marginBottom: 8, fontSize: 14, fontWeight: "600", color: CERDIK_COLORS.textPrimary }}>Nomor HP</Text>

@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import AsyncStorage from "@/services/storage";
 import { router } from "expo-router";
 import { useCallback, useMemo, useRef } from "react";
 import { Animated, LayoutChangeEvent, PanResponder, View } from "react-native";

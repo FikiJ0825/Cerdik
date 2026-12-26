@@ -3,9 +3,12 @@ import { Link, router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
 
+import DemoLoginSection from "@/components/demo/DemoLoginSection";
 import CerdikButton from "@/components/ui/CerdikButton";
 import CerdikCard from "@/components/ui/CerdikCard";
 import CerdikLogo from "@/components/ui/CerdikLogo";
+import { DEMO_MESSAGES, IS_DEMO } from "@/constants/demo";
+import { startDemoSession } from "@/services/demo/demoSession";
 import { loginWithPhone } from "@/services/authService";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { CERDIK_COLORS } from "@/constants/colors";
@@ -63,6 +66,15 @@ export default function LoginScreen() {
       setIsLoading(false);
     }
   };
+
+  const handleDemoLogin = async () => {
+    startDemoSession();
+    await loadStoredAuth();
+    router.replace("/(tabs)");
+  };
+
+  /** Di demo, pesan muncul begitu form akun diisi (tombol Masuk baru aktif setelah isian valid). */
+  const loginMessage = IS_DEMO && (phone || password) ? DEMO_MESSAGES.login : loginError;
 
   return (
     <KeyboardAvoidingView
@@ -152,7 +164,8 @@ export default function LoginScreen() {
         </View>
 
         <CerdikButton title="Masuk" onPress={handleLogin} loading={isLoading} disabled={!canSubmit} />
-        {loginError ? <Text style={{ marginTop: 10, fontSize: 12, color: CERDIK_COLORS.danger }}>{loginError}</Text> : null}
+        {loginMessage ? <Text style={{ marginTop: 10, fontSize: 12, color: CERDIK_COLORS.danger }}>{loginMessage}</Text> : null}
+        {IS_DEMO ? <DemoLoginSection onPress={handleDemoLogin} /> : null}
         {params.registered === "1" ? (
           <Text style={{ marginTop: 10, fontSize: 12, color: CERDIK_COLORS.success }}>Pendaftaran berhasil! Silakan login.</Text>
         ) : null}

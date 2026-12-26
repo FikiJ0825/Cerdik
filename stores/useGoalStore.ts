@@ -1,7 +1,7 @@
 import { create } from "zustand";
-import { Alert } from "react-native";
 
 import { goalService, type Goal as ServiceGoal } from "@/services/goalService";
+import { Alert } from "@/utils/alert";
 
 export type Goal = ServiceGoal;
 

@@ -1,11 +1,13 @@
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, ToastAndroid, TouchableWithoutFeedback, View } from "react-native";
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, ToastAndroid, TouchableWithoutFeedback, View } from "react-native";
 
+import WebDateInput from "@/components/WebDateInput";
 import CurrencyInput from "@/components/ui/CurrencyInput";
 import { CERDIK_COLORS } from "../../constants/colors";
 import { useTransactionStore } from "../../stores/useTransactionStore";
+import { Alert } from "@/utils/alert";
 
 type TransactionType = "income" | "expense";
 
@@ -264,6 +266,7 @@ export default function CatatScreen() {
           {selectedDate.toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })}
         </Text>
         <Text style={{ fontSize: 18 }}>📅</Text>
+        <WebDateInput value={selectedDate} onChange={setSelectedDate} label="Tanggal transaksi" />
       </Pressable>
 
       {showDatePicker && !isLoading ? (

@@ -1,3 +1,5 @@
+import { IS_DEMO } from "@/constants/demo";
+import { createDemoTransactionService } from "@/services/demo/demoBackend";
 import { supabase } from "@/services/supabase";
 
 export type TransactionType = "income" | "expense";
@@ -183,7 +185,7 @@ export type UpdateTransactionInput = {
   date: string;
 };
 
-export const transactionService = {
+const liveTransactionService = {
   async addTransaction(data: AddTransactionInput): Promise<Transaction> {
     const userId = await getAuthedUserId();
 
@@ -331,7 +333,7 @@ export const transactionService = {
   },
 
   async getTransactionSummary(month: number, year: number): Promise<TransactionSummaryResult> {
-    const list = await transactionService.getTransactions({ month, year });
+    const list = await liveTransactionService.getTransactions({ month, year });
     return summarizeTransactions(list);
   },
 
@@ -374,3 +376,6 @@ export const transactionService = {
   },
 };
 
+export const transactionService: typeof liveTransactionService = IS_DEMO
+  ? createDemoTransactionService({ monthBounds, buildMonthlyBalances, summarizeTransactions })
+  : liveTransactionService;

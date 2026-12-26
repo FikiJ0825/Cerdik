@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Animated, Platform, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from "react-native";
 
 import TransactionSwipeRow from "@/components/TransactionSwipeRow";
 import { BarChart, PieChart } from "react-native-gifted-charts";
@@ -10,9 +10,14 @@ import { ScreenEmpty, ScreenError } from "@/components/ui/ScreenState";
 import { formatCurrency } from "@/hooks/useFinancialAnalysis";
 import { CATEGORY_COLORS } from "@/constants/categories";
 import { CERDIK_COLORS } from "@/constants/colors";
+import { DEMO_FRAME_WIDTH, IS_DEMO } from "@/constants/demo";
 import { transactionService, type Transaction } from "@/services/transactionService";
 import { useGoalStore } from "@/stores/useGoalStore";
 import { useTransactionStore } from "@/stores/useTransactionStore";
+import { Alert } from "@/utils/alert";
+
+/** Web: padding layar (40) + padding kartu (28) + sumbu Y grafik (45). */
+const WEB_CHART_OFFSET = 113;
 
 type PeriodKey = "minggu" | "bulan" | "3bulan";
 
@@ -123,6 +128,9 @@ export default function EvaluasiScreen() {
   const removeTransaction = useTransactionStore((s) => s.removeTransaction);
   const goals = useGoalStore((s) => s.goals);
   const loadGoals = useGoalStore((s) => s.loadGoals);
+
+  const { width: windowWidth } = useWindowDimensions();
+  const screenWidth = IS_DEMO ? Math.min(windowWidth, DEMO_FRAME_WIDTH) : windowWidth;
 
   const [period, setPeriod] = useState<PeriodKey>("bulan");
 
@@ -610,6 +618,7 @@ export default function EvaluasiScreen() {
           Grafik {periodLabel}
         </Text>
         <BarChart
+          {...(Platform.OS === "web" ? { width: screenWidth - WEB_CHART_OFFSET } : null)}
           data={barData}
           barWidth={10}
           spacing={12}

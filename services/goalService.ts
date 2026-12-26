@@ -1,3 +1,5 @@
+import { IS_DEMO } from "@/constants/demo";
+import { demoGoalService } from "@/services/demo/demoBackend";
 import { supabase } from "@/services/supabase";
 
 export type Goal = {
@@ -34,7 +36,7 @@ export type AddContributionResult = {
   isCompleted: boolean;
 };
 
-export const goalService = {
+const liveGoalService = {
   async createGoal(data: CreateGoalInput): Promise<Goal> {
     const {
       data: { user },
@@ -244,6 +246,10 @@ export const goalService = {
     };
   },
 };
+
+export const goalService: typeof liveGoalService = IS_DEMO
+  ? { ...liveGoalService, ...demoGoalService }
+  : liveGoalService;
 
 function mapGoal(row: any): Goal {
   const tn = typeof row.target_amount === "number" ? row.target_amount : Number(row.target_amount);

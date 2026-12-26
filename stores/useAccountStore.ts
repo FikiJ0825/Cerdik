@@ -2,6 +2,7 @@ import { isAuthRetryableFetchError, Session } from "@supabase/supabase-js";
 import { router } from "expo-router";
 import { create } from "zustand";
 
+import { DEMO_MESSAGES, IS_DEMO } from "@/constants/demo";
 import {
   AccountsData,
   clearAccountsData,
@@ -11,6 +12,8 @@ import {
   SavedAccount,
   updateAccountsData,
 } from "@/services/accountStorage";
+import { DEMO_USER } from "@/services/demo/demoData";
+import { endDemoSession } from "@/services/demo/demoSession";
 import { loginWithPhone } from "@/services/authService";
 import { clearLocalAuthSession } from "@/services/authSession";
 import { syncDailyRemindersFromSettings } from "@/services/dailyReminderNotifications";
@@ -111,6 +114,40 @@ export const useAccountStore = create<AccountState>((set, get) => {
     syncDailyRemindersFromSettings().catch(() => undefined);
     goTo("/(tabs)");
   };
+
+  if (IS_DEMO) {
+    const accountsDisabled = async (): Promise<AccountActionResult> => ({ ok: false, error: DEMO_MESSAGES.accounts });
+    const leaveDemo = async () => {
+      endDemoSession();
+      resetUserData();
+      await useAuthStore.getState().loadStoredAuth();
+      goTo("/(auth)/login");
+    };
+
+    return {
+      accounts: [
+        {
+          userId: DEMO_USER.id,
+          phone: DEMO_USER.phone,
+          name: DEMO_USER.name,
+          email: DEMO_USER.email,
+          accessToken: "",
+          refreshToken: "",
+        },
+      ],
+      activeUserId: DEMO_USER.id,
+      switchEpoch: 0,
+      isSwitching: false,
+      hydrate: async () => undefined,
+      upsertFromSession: async () => undefined,
+      switchTo: accountsDisabled,
+      addAccount: accountsDisabled,
+      removeAccount: async () => undefined,
+      logoutActive: leaveDemo,
+      logoutAll: leaveDemo,
+      restoreFromSaved: async () => false,
+    };
+  }
 
   let authStoreBound = false;
   /** Jaga nama akun tersimpan tetap sama dengan profil (mis. setelah nama diubah di Pengaturan). */

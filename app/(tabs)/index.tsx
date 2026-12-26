@@ -2,12 +2,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import AsyncStorage from "@/services/storage";
 
 import AccountSwitcherSheet from "@/components/AccountSwitcherSheet";
 import DraggableEdukasiFab from "@/components/DraggableEdukasiFab";
+import DemoSwipeHint from "@/components/demo/DemoSwipeHint";
 import TransactionSwipeRow from "@/components/TransactionSwipeRow";
 import CerdikLogo from "@/components/ui/CerdikLogo";
 import SummaryCard from "@/components/ui/SummaryCard";
@@ -21,6 +22,7 @@ import { useGoalStore } from "../../stores/useGoalStore";
 import { Transaction, useTransactionStore } from "../../stores/useTransactionStore";
 import { transactionService } from "@/services/transactionService";
 import { goalService } from "@/services/goalService";
+import { Alert } from "@/utils/alert";
 
 const rupiahFormatter = new Intl.NumberFormat("id-ID");
 
@@ -465,6 +467,7 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
+      <DemoSwipeHint />
       <View
         style={{
           backgroundColor: CERDIK_COLORS.card,

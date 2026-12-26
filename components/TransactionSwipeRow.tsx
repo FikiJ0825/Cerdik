@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { type ReactNode, useCallback, useRef } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import { CERDIK_COLORS } from "@/constants/colors";
@@ -42,9 +42,26 @@ function TransactionSwipeRow({ children, onEdit, onDelete }: Props) {
     [onEdit, onDelete],
   );
 
+  // Di web, klik baris membuka/menutup tombol ubah & hapus (geser dengan mouse sulit ditemukan).
+  const isOpenRef = useRef(false);
+  const toggleActions = () => (isOpenRef.current ? swipeRef.current?.close() : swipeRef.current?.openRight());
+
   return (
-    <Swipeable ref={swipeRef} friction={2} overshootRight={false} renderRightActions={renderRightActions}>
-      <View style={styles.rowWrap}>{children}</View>
+    <Swipeable ref={swipeRef} friction={2} overshootRight={false} renderRightActions={renderRightActions}
+      onSwipeableWillOpen={() => {
+        isOpenRef.current = true;
+      }}
+      onSwipeableWillClose={() => {
+        isOpenRef.current = false;
+      }}
+    >
+      {Platform.OS === "web" ? (
+        <Pressable style={styles.rowWrap} onPress={toggleActions}>
+          {children}
+        </Pressable>
+      ) : (
+        <View style={styles.rowWrap}>{children}</View>
+      )}
     </Swipeable>
   );
 }

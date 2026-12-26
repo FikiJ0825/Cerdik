@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -15,6 +14,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import WebDateInput from "@/components/WebDateInput";
 import CerdikButton from "@/components/ui/CerdikButton";
 import CerdikCard from "@/components/ui/CerdikCard";
 import CurrencyInput from "@/components/ui/CurrencyInput";
@@ -23,6 +23,7 @@ import { CERDIK_COLORS } from "../../constants/colors";
 import { useAccountStore } from "../../stores/useAccountStore";
 import { Goal, useGoalStore } from "../../stores/useGoalStore";
 import { goalService } from "@/services/goalService";
+import { Alert } from "@/utils/alert";
 
 /**
  * JANGAN `import` DateTimePicker di level modul. Di Expo Go + iOS, inisialisasi native
@@ -618,6 +619,7 @@ function ModalGoalForm({
         <Text style={{ marginTop: 6, fontSize: 12, color: CERDIK_COLORS.primary, fontWeight: "700" }}>
           {showDeadlinePicker ? "Tap untuk tutup pemilih tanggal" : "Tap untuk pilih tanggal"}
         </Text>
+        <WebDateInput value={deadline} onChange={setDeadline} label="Deadline goal" />
       </Pressable>
 
       {showDeadlinePicker && Platform.OS === "ios" ? (

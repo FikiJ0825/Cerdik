@@ -411,6 +411,8 @@ export default function InisiasiScreen() {
                 ) : null}
                 <View
                   style={{
+                    // Web: tanpa ini teks panjang melebar keluar layar.
+                    ...(Platform.OS === "web" ? { flexShrink: 1 } : null),
                     borderRadius: 14,
                     paddingHorizontal: 12,
                     paddingVertical: 9,

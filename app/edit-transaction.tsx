@@ -4,7 +4,6 @@ import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -17,10 +16,12 @@ import {
   View,
 } from "react-native";
 
+import WebDateInput from "@/components/WebDateInput";
 import CurrencyInput from "@/components/ui/CurrencyInput";
 import { CERDIK_COLORS } from "@/constants/colors";
 import { transactionService } from "@/services/transactionService";
 import { useTransactionStore } from "@/stores/useTransactionStore";
+import { Alert } from "@/utils/alert";
 
 type TransactionType = "income" | "expense";
 
@@ -338,6 +339,7 @@ export default function EditTransactionScreen() {
               {selectedDate.toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })}
             </Text>
             <Text style={{ fontSize: 18 }}>📅</Text>
+            <WebDateInput value={selectedDate} onChange={setSelectedDate} label="Tanggal transaksi" />
           </Pressable>
 
           {showDatePicker && !isLoading ? (

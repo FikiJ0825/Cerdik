@@ -1,7 +1,8 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 
+import { IS_DEMO } from "@/constants/demo";
+import AsyncStorage from "@/services/storage";
 import { useAuthStore } from "@/stores/useAuthStore";
 
 export default function IndexScreen() {
@@ -16,6 +17,12 @@ export default function IndexScreen() {
       try {
         // Hydrasi auth hanya dari root layout — di sini cukup tunggu isHydrated
         if (!isHydrated) return;
+
+        // Demo selalu mulai dari halaman login, tanpa onboarding.
+        if (IS_DEMO) {
+          setTarget(user ? "/(tabs)" : "/(auth)/login");
+          return;
+        }
 
         const onboarded = await AsyncStorage.getItem("CERDIK_ONBOARDED_V1");
         if (!mounted) return;

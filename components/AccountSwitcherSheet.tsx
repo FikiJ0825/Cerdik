@@ -1,11 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { CERDIK_COLORS } from "@/constants/colors";
+import { DEMO_MESSAGES, IS_DEMO } from "@/constants/demo";
 import { MAX_ACCOUNTS, SavedAccount } from "@/services/accountStorage";
 import { useAccountStore } from "@/stores/useAccountStore";
+import { Alert } from "@/utils/alert";
 import { displayPhone } from "@/utils/phoneValidator";
 
 type Props = {
@@ -20,6 +22,13 @@ export default function AccountSwitcherSheet({ visible, onClose }: Props) {
   const switchTo = useAccountStore((s) => s.switchTo);
   const removeAccount = useAccountStore((s) => s.removeAccount);
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
+
+  // Mode demo: ganti akun dimatikan, cukup tampilkan pesannya.
+  useEffect(() => {
+    if (!IS_DEMO || !visible) return;
+    onClose();
+    Alert.alert("Ganti Akun", DEMO_MESSAGES.accounts);
+  }, [visible, onClose]);
 
   const canAdd = accounts.length < MAX_ACCOUNTS;
 
@@ -70,6 +79,8 @@ export default function AccountSwitcherSheet({ visible, onClose }: Props) {
       ],
     );
   };
+
+  if (IS_DEMO) return null;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
