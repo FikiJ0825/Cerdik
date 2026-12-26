@@ -1,3 +1,4 @@
+/* eslint-env node */
 /** Build web demo ke folder dist. Env hanya berlaku untuk proses ini, tidak mengubah .env. */
 const { execSync } = require("child_process");
 const path = require("path");

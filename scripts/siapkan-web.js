@@ -1,3 +1,4 @@
+/* eslint-env node */
 /**
  * Cloudflare Pages tidak mengunggah folder bernama node_modules, padahal Expo menaruh font dan
  * ikon di dist/assets/node_modules. Skrip ini mengganti nama semua folder itu (termasuk yang
