@@ -7,6 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "build:demo": "node scripts/build-demo.js",
     "lint": "expo lint",
     "supabase:link": "npx supabase link --project-ref arvdqhdhuutejuzxpzdj",
     "supabase:push": "npx supabase db push"

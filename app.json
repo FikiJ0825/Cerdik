@@ -57,6 +57,8 @@
       "checkAutomatically": "ON_LOAD"
     },
     "web": {
+      "output": "single",
+      "lang": "id",
       "favicon": "./assets/favicon.png"
     },
     "extra": {
