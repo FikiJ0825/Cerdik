@@ -1,7 +1,8 @@
 import "react-native-gesture-handler";
 
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { Stack } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, AppState, AppStateStatus, StatusBar, View, Text, ActivityIndicator } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -9,23 +10,20 @@ import * as Updates from "expo-updates";
 
 import { CERDIK_COLORS } from "../constants/colors";
 import { syncDailyRemindersFromSettings } from "../services/dailyReminderNotifications";
-import { getSessionOrClear, isRefreshTokenError } from "../services/authSession";
+import { getSessionOrClear } from "../services/authSession";
 import { isSupabaseConfigured, supabase } from "../services/supabase";
 import { useAccountStore } from "../stores/useAccountStore";
 import { useAuthStore } from "../stores/useAuthStore";
-
-const SESSION_TIMEOUT_MS = 5 * 60 * 1000;
 
 export const unstable_settings = { initialRouteName: "index" };
 
 export default function RootLayout() {
   const [isUpdating, setIsUpdating] = useState(false); // <--- Tambahkan ini
-  const backgroundAtRef = useRef<number | null>(null);
   const loadStoredAuth = useAuthStore((s) => s.loadStoredAuth);
   const syncSession = useAuthStore((s) => s.syncSession);
   const hydrateAccounts = useAccountStore((s) => s.hydrate);
   const upsertAccountFromSession = useAccountStore((s) => s.upsertFromSession);
-  const logoutActiveAccount = useAccountStore((s) => s.logoutActive);
+  const recoverActiveAccount = useAccountStore((s) => s.recoverActive);
   const restoreFromSaved = useAccountStore((s) => s.restoreFromSaved);
 
     useEffect(() => {
@@ -68,37 +66,44 @@ export default function RootLayout() {
         checkForUpdates().catch(() => undefined);
       }, 0);
 
+      // Selama boot, pemulihan akun ditangani bootstrap sendiri.
+      let isBooted = false;
       const bootstrap = async () => {
         await hydrateAccounts();
         await loadStoredAuth();
 
-        const { session } = useAuthStore.getState();
+        const { session, user } = useAuthStore.getState();
         if (session) {
           // Sesi yang sudah ada sebelum fitur ganti akun otomatis masuk ke daftar akun.
           await upsertAccountFromSession(session);
-        } else {
+        } else if (!user) {
           // Sesi aktif sudah tidak valid, tapi mungkin masih ada akun lain yang tersimpan.
-          await restoreFromSaved();
+          if (useAccountStore.getState().activeUserId) await recoverActiveAccount();
+          else await restoreFromSaved();
         }
         // Pengingat harian mengikuti pengaturan akun yang aktif.
         await syncDailyRemindersFromSettings();
       };
-      bootstrap().catch(() => undefined);
+      bootstrap()
+        .catch(() => undefined)
+        .finally(() => {
+          isBooted = true;
+        });
 
       const subscription = isSupabaseConfigured
         ? supabase.auth
             .onAuthStateChange((event, session) => {
-              if (event === "SIGNED_OUT" || !session) {
+              if (event === "SIGNED_OUT") {
                 syncSession(null).catch(() => undefined);
+                // Logout biasa sudah mengosongkan akun aktif, jadi ini hanya berjalan bila server menolak sesi.
+                if (isBooted) recoverActiveAccount().catch(() => undefined);
                 return;
               }
+              // Tanpa sesi saat boot bisa berarti offline — diputuskan oleh bootstrap.
+              if (!session) return;
               // Token berputar saat di-refresh — salinan di daftar akun harus selalu yang terbaru.
               upsertAccountFromSession(session).catch(() => undefined);
-              syncSession(session).catch(async (error) => {
-                if (isRefreshTokenError(error)) {
-                  await logoutActiveAccount();
-                }
-              });
+              syncSession(session).catch(() => undefined);
             })
             .data.subscription
         : null;
@@ -107,7 +112,6 @@ export default function RootLayout() {
         if (!isSupabaseConfigured) return;
   
         if (state === "background" || state === "inactive") {
-          backgroundAtRef.current = Date.now();
           supabase.auth.stopAutoRefresh().catch(() => undefined);
           return;
         }
@@ -117,22 +121,13 @@ export default function RootLayout() {
   
           void (async () => {
             const { session, error } = await getSessionOrClear();
-            if (error && isRefreshTokenError(error)) {
-              await logoutActiveAccount();
-              return;
-            }
-  
             if (session) {
               await syncSession(session).catch(() => undefined);
-              await supabase.auth.startAutoRefresh();
+            } else if (isBooted && !isAuthRetryableFetchError(error)) {
+              await recoverActiveAccount();
             }
-  
-            if (!backgroundAtRef.current) return;
-            const elapsed = Date.now() - backgroundAtRef.current;
-            backgroundAtRef.current = null;
-            if (elapsed > SESSION_TIMEOUT_MS) {
-              await logoutActiveAccount();
-            }
+            // Tetap dinyalakan walau offline supaya token diperbarui begitu internet kembali.
+            await supabase.auth.startAutoRefresh();
           })();
         }
       };
@@ -146,7 +141,7 @@ export default function RootLayout() {
     }, [
       hydrateAccounts,
       loadStoredAuth,
-      logoutActiveAccount,
+      recoverActiveAccount,
       restoreFromSaved,
       syncSession,
       upsertAccountFromSession,

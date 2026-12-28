@@ -15,6 +15,9 @@ export type SavedAccount = {
   phone: string;
   name: string;
   email: string;
+  /** Salinan profil terakhir, dipakai saat app dibuka tanpa internet. */
+  kelas?: string;
+  sekolah?: string;
   accessToken: string;
   refreshToken: string;
   /** Token tidak bisa dipakai lagi — pengguna harus memasukkan password. */
