@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import Constants from "expo-constants";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
 
@@ -173,7 +174,7 @@ export default function ProfileScreen() {
       <View style={{ alignItems: "center", marginBottom: 16 }}>
         <CerdikLogo size={80} style={{ marginBottom: 8 }} />
         <Text style={{ fontSize: 18, fontWeight: "800", color: CERDIK_COLORS.textPrimary }}>Pengaturan</Text>
-        <Text style={{ marginTop: 4, color: CERDIK_COLORS.textSecondary }}>CERDIK v1.0.0</Text>
+        <Text style={{ marginTop: 4, color: CERDIK_COLORS.textSecondary }}>CERDIK v{Constants.expoConfig?.version ?? "-"}</Text>
         <Text style={{ marginTop: 4, color: CERDIK_COLORS.textSecondary }}>{user?.email ?? "-"}</Text>
         {user?.phone ? (
           <Text style={{ marginTop: 4, color: CERDIK_COLORS.textSecondary }}>
