@@ -1,10 +1,11 @@
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, ToastAndroid, TouchableWithoutFeedback, View } from "react-native";
 
 import CurrencyInput from "@/components/ui/CurrencyInput";
 import { CERDIK_COLORS } from "../../constants/colors";
+import { useToday } from "../../hooks/useToday";
 import { useTransactionStore } from "../../stores/useTransactionStore";
 
 type TransactionType = "income" | "expense";
@@ -53,6 +54,13 @@ export default function CatatScreen() {
   const [note, setNote] = useState("");
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const today = useToday();
+  const datePickedRef = useRef(false);
+
+  // App dibuka lagi di hari lain: tanggal bawaan ikut maju, kecuali sudah dipilih sendiri.
+  useEffect(() => {
+    if (!datePickedRef.current) setSelectedDate(new Date());
+  }, [today]);
 
   const categories = useMemo(
     () => (type === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES),
@@ -95,6 +103,7 @@ export default function CatatScreen() {
       setSelectedCategory("");
       setNote("");
       setSelectedDate(new Date());
+      datePickedRef.current = false;
       setShowDatePicker(false);
       router.replace("/(tabs)");
     } catch {
@@ -271,7 +280,10 @@ export default function CatatScreen() {
           value={selectedDate}
           onChange={(_, date) => {
             setShowDatePicker(false);
-            if (date) setSelectedDate(date);
+            if (date) {
+              datePickedRef.current = true;
+              setSelectedDate(date);
+            }
           }}
         />
       ) : null}

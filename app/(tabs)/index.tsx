@@ -12,6 +12,7 @@ import TransactionSwipeRow from "@/components/TransactionSwipeRow";
 import CerdikLogo from "@/components/ui/CerdikLogo";
 import SummaryCard from "@/components/ui/SummaryCard";
 import { useEarlyWarning } from "@/hooks/useEarlyWarning";
+import { useToday } from "@/hooks/useToday";
 import { getActiveUserId, scopedKey } from "@/services/accountStorage";
 import { userSettingsService } from "@/services/userSettingsService";
 import { CERDIK_COLORS } from "../../constants/colors";
@@ -73,7 +74,8 @@ export default function HomeScreen() {
   const topWarning = visibleWarnings[0] ?? null;
   const hiddenWarningCount = Math.max(0, visibleWarnings.length - 1);
 
-  const todayKey = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  // Ikut berganti saat app dibuka lagi di hari lain, sehingga data beranda dimuat ulang.
+  const todayKey = useToday();
   /** Peringatan yang ditutup disimpan per akun dan per hari. */
   const getWarningStorageKey = useCallback(async () => {
     const userId = await getActiveUserId();

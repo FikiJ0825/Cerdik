@@ -1,4 +1,5 @@
 import { supabase } from "@/services/supabase";
+import { toDateOnly } from "@/utils/date";
 
 export type Goal = {
   id: string;
@@ -44,14 +45,12 @@ export const goalService = {
     if (userError) throw userError;
     if (!user?.id) throw new Error("Sesi login tidak ditemukan.");
 
-    const deadlineIso = data.deadline instanceof Date ? data.deadline.toISOString() : data.deadline;
-
     const payload = {
       user_id: user.id,
       name: data.name,
       emoji: data.emoji,
       target_amount: data.target_amount,
-      deadline: deadlineIso.slice(0, 10), // postgres type date
+      deadline: toDateOnly(data.deadline), // postgres type date
       note: data.note ?? null,
     };
 
@@ -171,15 +170,13 @@ export const goalService = {
       ? ((existing as { completed_at?: string | null }).completed_at ?? new Date().toISOString())
       : null;
 
-    const deadlineIso = data.deadline instanceof Date ? data.deadline.toISOString() : data.deadline;
-
     const { data: updated, error } = await supabase
       .from("goals")
       .update({
         name: data.name,
         emoji: data.emoji,
         target_amount: targetAmount,
-        deadline: deadlineIso.slice(0, 10),
+        deadline: toDateOnly(data.deadline),
         note: data.note ?? null,
         is_completed: isCompleted,
         completed_at: completedAt,
