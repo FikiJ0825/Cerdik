@@ -3,6 +3,7 @@ import { userSettingsService } from "@/services/userSettingsService";
 
 import { useGoalStore } from "@/stores/useGoalStore";
 import { useTransactionStore } from "@/stores/useTransactionStore";
+import { toLocalDateString } from "@/utils/date";
 
 export interface Warning {
   id: string;
@@ -30,7 +31,7 @@ export function useEarlyWarning(): Warning[] {
   return useMemo(() => {
     const warnings: Warning[] = [];
     const today = new Date();
-    const todayStr = today.toISOString().split("T")[0];
+    const todayStr = toLocalDateString(today);
     const currentMonth = today.getMonth();
     const currentYear = today.getFullYear();
 

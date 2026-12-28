@@ -1,4 +1,4 @@
-import { isAuthRetryableFetchError, Session } from "@supabase/supabase-js";
+import { AuthError, isAuthRetryableFetchError, Session } from "@supabase/supabase-js";
 import { router } from "expo-router";
 import { create } from "zustand";
 
@@ -21,6 +21,7 @@ import { createIsolatedClient, supabase } from "@/services/supabase";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useGoalStore } from "@/stores/useGoalStore";
 import { useTransactionStore } from "@/stores/useTransactionStore";
+import { Alert } from "@/utils/alert";
 import { formatPhone } from "@/utils/phoneValidator";
 
 export type AccountActionResult = {
@@ -43,6 +44,8 @@ type AccountState = {
   removeAccount: (userId: string) => Promise<void>;
   logoutActive: () => Promise<void>;
   logoutAll: () => Promise<void>;
+  /** Sesi akun aktif ditolak server: pulihkan dari token tersimpan, atau tandai perlu login ulang. */
+  recoverActive: () => Promise<void>;
   /** Dipakai saat buka app tanpa sesi aktif: coba masuk ke salah satu akun tersimpan. */
   restoreFromSaved: () => Promise<boolean>;
 };
@@ -59,16 +62,23 @@ const buildAccount = (session: Session, existing?: SavedAccount): SavedAccount =
   const rawPhone =
     (typeof meta.phone === "string" && meta.phone) || (/^\d+$/.test(emailLocal) ? emailLocal : existing?.phone) || "";
   const authUser = useAuthStore.getState().user;
+  const profile = authUser?.id === user.id ? authUser : undefined;
 
   return {
     userId: user.id,
     phone: rawPhone ? formatPhone(rawPhone) : "",
-    name: (authUser?.id === user.id ? authUser.name : undefined) ?? existing?.name ?? metaName ?? "Pengguna CERDIK",
+    name: profile?.name ?? existing?.name ?? metaName ?? "Pengguna CERDIK",
     email: user.email ?? existing?.email ?? "",
+    kelas: profile?.kelas ?? existing?.kelas,
+    sekolah: profile?.sekolah ?? existing?.sekolah,
     accessToken: session.access_token,
     refreshToken: session.refresh_token,
   };
 };
+
+/** Gangguan sementara (offline, server sibuk) — bukan tanda sesi akun ditolak. */
+const isTemporaryAuthError = (error: AuthError) =>
+  isAuthRetryableFetchError(error) || error.status === 429 || (error.status ?? 0) >= 500;
 
 /** Cabut sesi server milik akun tersimpan lewat client terpisah (best effort, tidak mengganggu akun aktif). */
 const revokeSavedAccount = async (account: SavedAccount) => {
@@ -145,22 +155,28 @@ export const useAccountStore = create<AccountState>((set, get) => {
       removeAccount: async () => undefined,
       logoutActive: leaveDemo,
       logoutAll: leaveDemo,
+      recoverActive: async () => undefined,
       restoreFromSaved: async () => false,
     };
   }
 
+  let recovering = false;
   let authStoreBound = false;
-  /** Jaga nama akun tersimpan tetap sama dengan profil (mis. setelah nama diubah di Pengaturan). */
+  /** Jaga data profil di daftar akun tetap sama dengan profil (mis. setelah nama diubah di Pengaturan). */
   const bindAuthStore = () => {
     if (authStoreBound) return;
     authStoreBound = true;
     useAuthStore.subscribe((state, prev) => {
       const user = state.user;
-      if (!user || user.name === prev.user?.name) return;
+      if (!user || user === prev.user) return;
       updateAccountsData((d) => {
         const target = d.accounts.find((a) => a.userId === user.id);
-        if (!target || target.name === user.name) return d;
-        return { ...d, accounts: d.accounts.map((a) => (a.userId === user.id ? { ...a, name: user.name } : a)) };
+        const { name, kelas, sekolah } = user;
+        if (!target || (target.name === name && target.kelas === kelas && target.sekolah === sekolah)) return d;
+        return {
+          ...d,
+          accounts: d.accounts.map((a) => (a.userId === user.id ? { ...a, name, kelas, sekolah } : a)),
+        };
       })
         .then(applyData)
         .catch(() => undefined);
@@ -216,7 +232,12 @@ export const useAccountStore = create<AccountState>((set, get) => {
           refresh_token: target.refreshToken,
         });
         if (probeError || !probed.session) {
-          if (probeError && isAuthRetryableFetchError(probeError)) return { ok: false, error: NETWORK_ERROR };
+          if (probeError && isTemporaryAuthError(probeError)) {
+            return {
+              ok: false,
+              error: isAuthRetryableFetchError(probeError) ? NETWORK_ERROR : "Server sedang sibuk. Coba lagi sebentar.",
+            };
+          }
           applyData(
             await updateAccountsData((d) => ({
               ...d,
@@ -349,8 +370,36 @@ export const useAccountStore = create<AccountState>((set, get) => {
       goTo("/(auth)/login");
     },
 
+    recoverActive: async () => {
+      const { activeUserId, accounts, isSwitching } = get();
+      if (recovering || isSwitching || !activeUserId) return;
+      recovering = true;
+
+      try {
+        const name = accounts.find((a) => a.userId === activeUserId)?.name ?? "ini";
+        const restored = await get().restoreFromSaved();
+        if (get().accounts.some((a) => a.userId === activeUserId && a.needsReauth)) {
+          Alert.alert(
+            "Login Ulang",
+            `Sesi akun ${name} sudah berakhir. ${restored ? "Buka Ganti Akun untuk" : "Silakan"} masuk lagi dengan password.`,
+          );
+        }
+        if (restored) return;
+
+        resetUserData();
+        await useAuthStore.getState().syncSession(null);
+        goTo("/(auth)/login");
+      } finally {
+        recovering = false;
+      }
+    },
+
     restoreFromSaved: async () => {
-      const candidates = get().accounts.filter((a) => !a.needsReauth);
+      // Akun yang terakhir dipakai dicoba lebih dulu.
+      const { accounts, activeUserId } = get();
+      const candidates = accounts
+        .filter((a) => !a.needsReauth)
+        .sort((a, b) => Number(b.userId === activeUserId) - Number(a.userId === activeUserId));
       for (const account of candidates) {
         const result = await get().switchTo(account.userId);
         if (result.ok) return true;

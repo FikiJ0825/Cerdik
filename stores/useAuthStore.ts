@@ -1,10 +1,10 @@
-import { Session } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, Session } from "@supabase/supabase-js";
 import { create } from "zustand";
 
 import { IS_DEMO } from "@/constants/demo";
+import { loadAccountsData } from "@/services/accountStorage";
 import { DEMO_USER } from "@/services/demo/demoData";
 import { isDemoSessionActive } from "@/services/demo/demoSession";
-import AsyncStorage from "@/services/storage";
 import { clearLocalAuthSession, getSessionOrClear, isRefreshTokenError } from "@/services/authSession";
 import { ensureSupabaseConfigured, getAuthCallbackUrl, isSupabaseConfigured, supabase } from "@/services/supabase";
 
@@ -30,7 +30,7 @@ type AuthState = {
   session: Session | null;
   isLoading: boolean;
   isHydrated: boolean;
-  login: (payload: { email: string; password: string; rememberMe: boolean }) => Promise<void>;
+  login: (payload: { email: string; password: string }) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   updateProfile: (payload: { name: string; kelas: string; sekolah: string }) => Promise<void>;
   logout: () => Promise<void>;
@@ -56,8 +56,6 @@ const mapProfileToUser = (profile: ProfileRow): AuthUser => ({
   sekolah: profile.sekolah,
   phone: profile.phone,
 });
-
-const REMEMBER_ME_KEY = "cerdik:remember-me";
 
 const getErrorMessage = (error: unknown) => {
   if (typeof error === "object" && error !== null && "message" in error) {
@@ -87,6 +85,8 @@ const getProfileByUserId = async (userId: string) => {
   if (!attemptFullName.error && attemptFullName.data) {
     return attemptFullName.data as ProfileRow;
   }
+  // Hanya coba kolom lama bila kolom full_name memang tidak ada; galat lain (mis. jaringan) diteruskan.
+  if (attemptFullName.error && attemptFullName.error.code !== "42703") throw attemptFullName.error;
 
   const { data, error } = await supabase
     .from("profiles")
@@ -98,7 +98,29 @@ const getProfileByUserId = async (userId: string) => {
   return data as ProfileRow;
 };
 
-export const useAuthStore = create<AuthState>((set) => ({
+/** Batas menunggu server saat buka app sebelum menampilkan akun terakhir dari perangkat. */
+const SLOW_START_MS = 3000;
+
+/** Profil memang tidak ada di server (bukan gangguan jaringan). */
+const isProfileMissing = (error: unknown) =>
+  typeof error === "object" && error !== null && (error as { code?: string }).code === "PGRST116";
+
+/** Profil dari daftar akun di perangkat, dipakai saat server tidak terjangkau supaya pengguna tetap di akunnya. */
+const getCachedUser = async (userId?: string): Promise<AuthUser | null> => {
+  const { accounts, activeUserId } = await loadAccountsData();
+  const account = accounts.find((a) => a.userId === (userId ?? activeUserId));
+  if (!account || account.needsReauth) return null;
+  return {
+    id: account.userId,
+    name: account.name,
+    email: account.email,
+    kelas: account.kelas ?? "",
+    sekolah: account.sekolah ?? "",
+    phone: account.phone,
+  };
+};
+
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   session: null,
   isLoading: false,
@@ -110,15 +132,16 @@ export const useAuthStore = create<AuthState>((set) => ({
       return;
     }
 
+    const slowStartTimer = setTimeout(() => {
+      getCachedUser()
+        .then((user) => {
+          if (user && !get().isHydrated) set({ user, isHydrated: true });
+        })
+        .catch(() => undefined);
+    }, SLOW_START_MS);
+
     try {
       if (!isSupabaseConfigured) {
-        set({ user: null, session: null, isHydrated: true, isLoading: false });
-        return;
-      }
-
-      const rememberMe = await AsyncStorage.getItem(REMEMBER_ME_KEY);
-      if (rememberMe === "false") {
-        await clearLocalAuthSession();
         set({ user: null, session: null, isHydrated: true, isLoading: false });
         return;
       }
@@ -130,17 +153,20 @@ export const useAuthStore = create<AuthState>((set) => ({
       }
 
       if (!session?.user) {
-        set({ user: null, session: null, isHydrated: true, isLoading: false });
+        // Token perlu diperbarui tapi sedang offline: sesinya masih ada, jadi tetap di akun terakhir.
+        const user = isAuthRetryableFetchError(sessionError) ? await getCachedUser() : null;
+        set({ user, session: null, isHydrated: true, isLoading: false });
         return;
       }
 
-      const profile = await getProfileByUserId(session.user.id);
-      set({ user: mapProfileToUser(profile), session, isHydrated: true, isLoading: false });
+      await get().syncSession(session);
     } catch (error) {
       if (isRefreshTokenError(error)) {
         await clearLocalAuthSession();
       }
       set({ user: null, session: null, isHydrated: true, isLoading: false });
+    } finally {
+      clearTimeout(slowStartTimer);
     }
   },
 
@@ -158,17 +184,22 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       const profile = await getProfileByUserId(session.user.id);
       set({ user: mapProfileToUser(profile), session, isHydrated: true, isLoading: false });
-    } catch {
-      set({ user: null, session, isHydrated: true, isLoading: false });
+    } catch (error) {
+      const current = get().user;
+      const user = isProfileMissing(error)
+        ? null
+        : current?.id === session.user.id
+          ? current
+          : await getCachedUser(session.user.id);
+      set({ user, session, isHydrated: true, isLoading: false });
     }
   },
 
-  login: async ({ email, password, rememberMe }) => {
+  login: async ({ email, password }) => {
     set({ isLoading: true });
 
     try {
       ensureSupabaseConfigured();
-      await AsyncStorage.setItem(REMEMBER_ME_KEY, rememberMe ? "true" : "false");
       const { data, error } = await supabase.auth.signInWithPassword({
         email: sanitizeText(email).toLowerCase(),
         password,

@@ -9,6 +9,7 @@ export type CategoryExpense = {
 };
 
 import { CERDIK_CHART_COLORS, CERDIK_COLORS } from "@/constants/colors";
+import { toLocalDateString } from "@/utils/date";
 
 const CHART_COLORS = [...CERDIK_CHART_COLORS];
 
@@ -58,7 +59,7 @@ export const buildWeeklyBarData = (transactions: Transaction[], now = new Date()
   for (let i = 6; i >= 0; i -= 1) {
     const date = new Date(now);
     date.setDate(now.getDate() - i);
-    const dayKey = date.toISOString().slice(0, 10);
+    const dayKey = toLocalDateString(date);
 
     const dayTransactions = transactions.filter((tx) => tx.date.slice(0, 10) === dayKey);
     const income = dayTransactions

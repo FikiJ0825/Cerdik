@@ -1,6 +1,7 @@
 import { IS_DEMO } from "@/constants/demo";
 import { createDemoTransactionService } from "@/services/demo/demoBackend";
 import { supabase } from "@/services/supabase";
+import { toDateOnly, toLocalDateString } from "@/utils/date";
 
 export type TransactionType = "income" | "expense";
 
@@ -20,14 +21,6 @@ export type AddTransactionInput = {
   category: string;
   note?: string;
   date: string | Date;
-};
-
-const toDateOnly = (input: string | Date): string => {
-  if (input instanceof Date) return input.toISOString().slice(0, 10);
-  // If already YYYY-MM-DD
-  if (/^\d{4}-\d{2}-\d{2}$/.test(input)) return input;
-  // If ISO string: take the first 10 chars => YYYY-MM-DD
-  return input.slice(0, 10);
 };
 
 const getAuthedUserId = async () => {
@@ -271,15 +264,8 @@ const liveTransactionService = {
     const userId = await getAuthedUserId();
 
     // `date` kolom adalah tipe DATE di Postgres, jadi kita pakai string YYYY-MM-DD.
-    const toDateOnlyLocal = (d: Date) => {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
-    };
-
-    const fromStr = toDateOnlyLocal(options.from);
-    const toStr = toDateOnlyLocal(options.to);
+    const fromStr = toLocalDateString(options.from);
+    const toStr = toLocalDateString(options.to);
 
     const { data, error } = await supabase
       .from("transactions")
