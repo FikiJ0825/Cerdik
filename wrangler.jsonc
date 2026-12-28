@@ -1,0 +1,11 @@
+{
+  // Web demo CERDIK di Cloudflare Workers. Isi dist dibuat oleh `npm run build:demo`.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "cerdik-demo",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "./dist",
+    // Halaman dalam (mis. /profile) tetap terbuka saat di-refresh.
+    "not_found_handling": "single-page-application"
+  }
+}
